@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="簡單計算聚餐分帳金額，支援加一及每人進位。">
+  <title>AA 分帳計算機</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101114;
+      color: #f5f5f5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --muted: #92949c;
+      --line: #303137;
+      --accent: #c3f36b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px 18px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at 50% 0%, #20251b 0, #101114 48%);
+    }
+    .card {
+      width: min(100%, 440px);
+      padding: 30px;
+      border: 1px solid #303137;
+      border-radius: 24px;
+      background: #191a1f;
+      box-shadow: 0 24px 80px #0006;
+    }
+    .eyebrow { margin: 0 0 9px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 7vw, 32px); letter-spacing: -.04em; }
+    .intro { margin: 8px 0 28px; color: var(--muted); font-size: 14px; }
+    .field { margin-top: 20px; }
+    .field-label { display: block; margin-bottom: 9px; color: #d7d7dc; font-size: 13px; font-weight: 600; }
+    .input-wrap { display: flex; align-items: center; min-height: 54px; padding: 0 15px; border: 1px solid var(--line); border-radius: 13px; background: #121317; transition: border-color .2s, box-shadow .2s; }
+    .input-wrap:focus-within { border-color: #8fb64a; box-shadow: 0 0 0 3px #c3f36b1c; }
+    .prefix { margin-right: 10px; color: var(--muted); font-size: 15px; }
+    input[type="number"] { width: 100%; padding: 14px 0; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; font-size: 17px; font-variant-numeric: tabular-nums; }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .options { display: grid; gap: 10px; margin-top: 22px; }
+    .option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 15px; border: 1px solid var(--line); border-radius: 13px; background: #141519; cursor: pointer; }
+    .option-copy { display: grid; gap: 3px; }
+    .option-title { color: #eeeef0; font-size: 14px; font-weight: 600; }
+    .option-hint { color: var(--muted); font-size: 12px; }
+    .switch { position: relative; flex: 0 0 auto; width: 42px; height: 24px; }
+    .switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .track { position: absolute; inset: 0; border-radius: 99px; background: #41424a; transition: background .2s; }
+    .track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; content: ""; transition: transform .2s; }
+    .switch input:checked + .track { background: #91bc42; }
+    .switch input:checked + .track::after { transform: translateX(18px); }
+    .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .result { margin-top: 24px; padding: 20px; border-radius: 17px; background: var(--accent); color: #171a11; }
+    .result-label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; opacity: .7; }
+    .amount { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .currency { font-size: 17px; font-weight: 650; }
+    #per-person { font-size: clamp(42px, 12vw, 52px); font-weight: 750; letter-spacing: -.06em; line-height: 1.1; }
+    .result-note { margin: 8px 0 0; font-size: 12px; opacity: .72; }
+    .details { display: grid; gap: 12px; margin: 19px 1px 0; }
+    .detail { display: flex; justify-content: space-between; gap: 12px; color: #b6b7be; font-size: 13px; }
+    .detail strong { color: #ededf0; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .copy-button { width: 100%; min-height: 48px; margin-top: 21px; border: 0; border-radius: 12px; background: #f1f1f2; color: #17181c; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s; }
+    .copy-button:hover { background: #fff; }
+    .copy-button:active { transform: scale(.99); }
+    .copy-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .status { min-height: 18px; margin: 10px 0 0; color: var(--muted); text-align: center; font-size: 12px; }
+    @media (max-width: 420px) { .card { padding: 24px 20px; } }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <p class="eyebrow">Split it simply</p>
+    <h1>AA 分帳計算機</h1>
+    <p class="intro">幾秒計好每人應付，唔使再心算。</p>
+
+    <div class="field">
+      <label class="field-label" for="bill">帳單金額</label>
+      <div class="input-wrap"><span class="prefix" aria-hidden="true">HK$</span><input id="bill" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="0"></div>
+    </div>
+    <div class="field">
+      <label class="field-label" for="people">分帳人數</label>
+      <div class="input-wrap"><input id="people" type="number" min="1" step="1" inputmode="numeric" value="2"><span class="prefix">人</span></div>
+    </div>
+
+    <div class="options">
+      <label class="option" for="service">
+        <span class="option-copy"><span class="option-title">加一服務費</span><span class="option-hint">帳單加 10%</span></span>
+        <span class="switch"><input id="service" type="checkbox"><span class="track" aria-hidden="true"></span></span>
+      </label>
+      <label class="option" for="round-up">
+        <span class="option-copy"><span class="option-title">每人金額進位</span><span class="option-hint">進位至整數港元</span></span>
+        <span class="switch"><input id="round-up" type="checkbox"><span class="track" aria-hidden="true"></span></span>
+      </label>
+    </div>
+
+    <section class="result" aria-live="polite" aria-atomic="true" aria-label="分帳結果">
+      <p class="result-label">每人應付</p>
+      <div class="amount"><span class="currency">HK$</span><strong id="per-person">0.00</strong></div>
+      <p id="result-note" class="result-note">2 人平均分帳</p>
+    </section>
+    <div class="details" aria-label="帳單明細">
+      <div class="detail"><span>原帳單</span><strong id="base-total">HK$0.00</strong></div>
+      <div class="detail"><span>加一服務費</span><strong id="fee-total">HK$0.00</strong></div>
+      <div class="detail"><span>連服務費總額</span><strong id="grand-total">HK$0.00</strong></div>
+    </div>
+    <button id="copy" class="copy-button" type="button">複製分帳結果</button>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const billInput = document.querySelector('#bill');
+    const peopleInput = document.querySelector('#people');
+    const serviceInput = document.querySelector('#service');
+    const roundInput = document.querySelector('#round-up');
+    const perPersonOutput = document.querySelector('#per-person');
+    const resultNote = document.querySelector('#result-note');
+    const baseOutput = document.querySelector('#base-total');
+    const feeOutput = document.querySelector('#fee-total');
+    const grandOutput = document.querySelector('#grand-total');
+    const statusOutput = document.querySelector('#status');
+    const copyButton = document.querySelector('#copy');
+    const money = new Intl.NumberFormat('zh-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let resultText = '';
+
+    function update() {
+      const bill = Math.max(0, Number(billInput.value) || 0);
+      const people = Math.max(1, Math.floor(Number(peopleInput.value) || 1));
+      const baseCents = Math.round(bill * 100);
+      const feeCents = serviceInput.checked ? Math.round(baseCents / 10) : 0;
+      const grandCents = baseCents + feeCents;
+      const exactShare = grandCents / people;
+      const shareCents = roundInput.checked ? Math.ceil(exactShare / 100) * 100 : exactShare;
+      const format = cents => `HK$${money.format(cents / 100)}`;
+
+      perPersonOutput.textContent = money.format(shareCents / 100);
+      resultNote.textContent = `${people} 人${roundInput.checked ? '分帳 · 每人進位至整元' : '平均分帳'}`;
+      baseOutput.textContent = format(baseCents);
+      feeOutput.textContent = format(feeCents);
+      grandOutput.textContent = format(grandCents);
+      resultText = `AA 分帳結果：${people} 人，每人 ${format(shareCents)}${serviceInput.checked ? '（已加一）' : ''}${roundInput.checked ? '（每人已進位至整元）' : ''}。帳單總額 ${format(grandCents)}。`;
+    }
+
+    [billInput, peopleInput, serviceInput, roundInput].forEach(input => input.addEventListener('input', update));
+    [serviceInput, roundInput].forEach(input => input.addEventListener('change', update));
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(resultText);
+        statusOutput.textContent = '已複製分帳結果';
+      } catch (error) {
+        statusOutput.textContent = '無法複製，請確認瀏覽器允許剪貼簿存取';
+      }
+    });
+    update();
+  </script>
+</body>
+</html>
